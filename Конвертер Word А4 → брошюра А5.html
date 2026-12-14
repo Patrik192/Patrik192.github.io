@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Конвертер Word А4 → брошюра А5</title>
+<meta name="claude:search" content="Онлайн-конвертер: загружаешь документ Word (.docx) формата А4 и получаешь тот же документ в формате А5 для брошюры, с нумерацией страниц. Работает в браузере, файл никуда не отправляется. Также: перевод документа в буклет, уменьшение Word до А5.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf9f5;--card:#fff;--text:#1f1e1d;--muted:#6b6a68;--line:#e2e0d8;--accent:#c96442;--accent-t:#fff;--ok:#2f7d4f;--err:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1e1d;--card:#2b2a28;--text:#f0eee6;--muted:#a3a19b;--line:#3f3d3a;--ok:#6cc58c;--err:#f2928b}}
+:root[data-theme="dark"]{--bg:#1f1e1d;--card:#2b2a28;--text:#f0eee6;--muted:#a3a19b;--line:#3f3d3a;--ok:#6cc58c;--err:#f2928b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:1.4rem;margin:0 0 6px}
+p.lead{margin:0 0 18px;color:var(--muted)}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;background:var(--card);padding:28px 16px;text-align:center;cursor:pointer}
+.drop.over{border-color:var(--accent)}
+.drop b{display:block;font-size:1.05rem;margin-bottom:4px}
+.drop span{color:var(--muted);font-size:.9rem}
+input[type=file]{display:none}
+.btn{appearance:none;border:0;border-radius:10px;background:var(--accent);color:var(--accent-t);font:inherit;font-weight:600;padding:10px 16px;cursor:pointer}
+.btn[disabled]{opacity:.5}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+ul{list-style:none;padding:0;margin:16px 0 0}
+li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.name{font-weight:600;word-break:break-word;flex:1 1 200px}
+.st{font-size:.9rem;color:var(--muted);margin-top:4px}
+.st.ok{color:var(--ok)}.st.err{color:var(--err)}
+.note{margin-top:22px;padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:.9rem;color:var(--muted)}
+.note b{color:var(--text)}
+.note ul{list-style:disc;padding-left:20px;margin:6px 0 0}
+.note li{background:none;border:0;padding:0;margin:0 0 4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Word А4 → брошюра А5</h1>
+<p class="lead">Выберите файл .docx — получите тот же документ в формате А5 с нумерацией страниц. Файл обрабатывается прямо в браузере и никуда не отправляется.</p>
+
+<label class="drop" id="drop">
+  <b>Выбрать файл Word</b>
+  <span>или перетащите сюда (.docx, можно несколько)</span>
+  <input type="file" id="inp" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple>
+</label>
+
+<ul id="list"></ul>
+
+<div class="note">
+<b>Что делает конвертер</b>
+<ul>
+<li>Меняет страницу на А5, подгоняет поля, таблицы, колонки, отступы и картинки.</li>
+<li>Уменьшает шрифт примерно на 15% (12 pt → 10 pt).</li>
+<li>Добавляет номера страниц внизу по центру, если их не было.</li>
+</ul>
+<p style="margin:10px 0 0">Результат лучше открыть в Word и пролистать: переносы строк и конец страниц могут слегка отличаться. Для PDF: Файл → Сохранить как → PDF. Для печати брошюрой на А4 выберите в настройках печати режим «Буклет» (в Word — «Брошюра» в параметрах страницы).</p>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+var TW=0.62, FS=0.85, PGW=8391, PGH=11906, ML=1134, MR=794, MT=850, MB=850;
+var R=Math.round;
+function sc(v,f){return String(R(parseInt(v,10)*f));}
+
+function convertDoc(d){
+  d=d.replace(/<w:sz w:val="(\d+)"\/>/g,function(m,a){return '<w:sz w:val="'+Math.max(14,R(+a*FS))+'"/>';});
+  d=d.replace(/<w:szCs w:val="(\d+)"\/>/g,function(m,a){return '<w:szCs w:val="'+Math.max(14,R(+a*FS))+'"/>';});
+  d=d.replace(/<w:tblW w:w="(\d+)" w:type="dxa"\/>/g,function(m,a){return '<w:tblW w:w="'+sc(a,TW)+'" w:type="dxa"/>';});
+  d=d.replace(/<w:gridCol w:w="(\d+)"\/>/g,function(m,a){return '<w:gridCol w:w="'+sc(a,TW)+'"/>';});
+  d=d.replace(/<w:tcW w:w="(\d+)" w:type="dxa"\/>/g,function(m,a){return '<w:tcW w:w="'+sc(a,TW)+'" w:type="dxa"/>';});
+  d=d.replace(/<w:tblInd w:w="(-?\d+)" w:type="dxa"\/>/g,function(m,a){return '<w:tblInd w:w="'+sc(a,TW)+'" w:type="dxa"/>';});
+  d=d.replace(/<w:ind [^>]*\/>/g,scaleInd);
+  d=d.replace(/<w:tab w:val="(\w+)"( w:leader="\w+")? w:pos="(-?\d+)"\/>/g,function(m,a,b,c){return '<w:tab w:val="'+a+'"'+(b||'')+' w:pos="'+sc(c,TW)+'"/>';});
+  d=d.replace(/<w:tab w:val="(\w+)" w:pos="(-?\d+)"\/>/g,function(m,a,c){return '<w:tab w:val="'+a+'" w:pos="'+sc(c,TW)+'"/>';});
+  d=d.replace(/<w:framePr [^>]*\/>/g,function(m){return m.replace(/w:(w|h|x|y|hSpace|vSpace)="(-?\d+)"/g,function(k,a,b){return 'w:'+a+'="'+sc(b,TW)+'"';});});
+  // images
+  var MAXW=(PGW-ML-MR)*635;
+  d=d.replace(/<w:drawing>[\s\S]*?<\/w:drawing>/g,function(t){
+    var e=t.match(/<wp:extent cx="(\d+)" cy="(\d+)"\/>/); if(!e) return t;
+    var cx=+e[1],cy=+e[2],f=Math.min(1,MAXW/cx); if(f>=1) return t;
+    var ncx=Math.floor(cx*f),ncy=Math.floor(cy*f);
+    t=t.replace(e[0],'<wp:extent cx="'+ncx+'" cy="'+ncy+'"/>');
+    return t.split('<a:ext cx="'+cx+'" cy="'+cy+'"/>').join('<a:ext cx="'+ncx+'" cy="'+ncy+'"/>');
+  });
+  // row heights
+  d=d.replace(/<w:trHeight w:val="(\d+)"/g,function(m,a){return '<w:trHeight w:val="'+R(+a*(+a>6000?0.60:0.66))+'"';});
+  // tables
+  d=d.replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g,tblFix);
+  // literal spaces / underscores / dots
+  d=d.replace(/(<w:t(?: [^>]*)?>)([^<]*)(<\/w:t>)/g,function(m,a,txt,c){
+    txt=txt.replace(/ {3,}/g,function(k){return new Array(Math.max(1,R(k.length*0.55))+1).join(' ');});
+    txt=txt.replace(/_{3,}/g,function(k){return new Array(Math.max(3,R(k.length*0.6))+1).join('_');});
+    txt=txt.replace(/\.{6,}/g,function(k){return new Array(Math.max(4,R(k.length*0.6))+1).join('.');});
+    return a+txt+c;
+  });
+  // sections
+  var hasFooter=/<w:sectPr[\s\S]*?<\/w:sectPr>/g.test(d) && (d.match(/<w:sectPr[\s\S]*?<\/w:sectPr>/g)||[]).some(function(s){return s.indexOf('footerReference')>=0;});
+  d=d.replace(/<w:sectPr[\s\S]*?<\/w:sectPr>/g,function(t){
+    t=t.replace(/<w:pgSz [^>]*\/>/,'<w:pgSz w:w="'+PGW+'" w:h="'+PGH+'"/>');
+    t=t.replace(/<w:pgMar [^>]*\/>/,'<w:pgMar w:top="'+MT+'" w:right="'+MR+'" w:bottom="'+MB+'" w:left="'+ML+'" w:header="400" w:footer="400" w:gutter="0"/>');
+    if(t.indexOf('footerReference')<0 && !hasFooter){
+      t=t.replace(/(<w:sectPr[^>]*>)/,'$1<w:footerReference w:type="default" r:id="rIdFtrNum"/>');
+    }
+    return t;
+  });
+  return {xml:d,hasFooter:hasFooter};
+}
+
+function scaleInd(m){
+  return m.replace(/w:(left|right|firstLine|hanging|start|end)="(-?\d+)"/g,function(k,a,b){return 'w:'+a+'="'+sc(b,TW)+'"';});
+}
+
+function tblFix(t){
+  var grid=(t.match(/<w:gridCol w:w="\d+"\/>/g)||[]).map(function(x){return +x.match(/\d+/)[0];});
+  var rows=t.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g)||[];
+  if(grid.length===3 && t.indexOf('vMerge')<0){
+    var g=grid.slice(),MIN=[850,0,950],delta=0;
+    [0,2].forEach(function(k){if(g[k]<MIN[k]){delta+=MIN[k]-g[k];g[k]=MIN[k];}});
+    if(delta){
+      g[1]-=delta;
+      var i=0;
+      t=t.replace(/<w:gridCol w:w="\d+"\/>/g,function(){return '<w:gridCol w:w="'+g[i++]+'"/>';});
+      t=t.replace(/<w:tr[ >][\s\S]*?<\/w:tr>/g,function(r){
+        var pos=0;
+        return r.replace(/<w:tc>[\s\S]*?<\/w:tc>/g,function(cell){
+          var sp=cell.match(/<w:gridSpan w:val="(\d+)"\/>/),n=sp?+sp[1]:1,v=0;
+          for(var q=pos;q<pos+n;q++) v+=g[q]||0;
+          pos+=n;
+          return cell.replace(/<w:tcW w:w="\d+" w:type="dxa"\/>/,'<w:tcW w:w="'+v+'" w:type="dxa"/>');
+        });
+      });
+    }
+  }
+  var parts=t.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g)||[];
+  if(parts.length>=2 && parts.length<=4){
+    parts.slice(0,-1).forEach(function(r){
+      var nr=r.replace(/<w:p(?: [^>]*)?>[\s\S]*?<\/w:p>/g,function(p){
+        if(p.indexOf('<w:keepNext')>=0) return p;
+        if(p.indexOf('<w:pPr>')>=0){
+          if(p.indexOf('<w:pStyle')>=0) return p.replace(/(<w:pStyle [^>]*\/>)/,'$1<w:keepNext/>');
+          return p.replace('<w:pPr>','<w:pPr><w:keepNext/>');
+        }
+        return p.replace(/(<w:p(?: [^>]*)?>)/,'$1<w:pPr><w:keepNext/></w:pPr>');
+      });
+      t=t.replace(r,function(){return nr;});
+    });
+  }
+  return t;
+}
+
+var FOOTER='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="0"/></w:pPr>'
++['<w:fldChar w:fldCharType="begin"/>','<w:instrText xml:space="preserve"> PAGE </w:instrText>','<w:fldChar w:fldCharType="separate"/>','<w:t>1</w:t>','<w:fldChar w:fldCharType="end"/>'].map(function(x){
+  return '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="20"/></w:rPr>'+x+'</w:r>';}).join('')+'</w:p></w:ftr>';
+
+async function convertFile(file){
+  var zip=await JSZip.loadAsync(await file.arrayBuffer());
+  var docF=zip.file('word/document.xml');
+  if(!docF) throw new Error('Это не документ Word (.docx).');
+  var res=convertDoc(await docF.async('string'));
+  zip.file('word/document.xml',res.xml);
+  if(!res.hasFooter){
+    zip.file('word/footerNum.xml',FOOTER);
+    var rels=await zip.file('word/_rels/document.xml.rels').async('string');
+    rels=rels.replace('</Relationships>','<Relationship Id="rIdFtrNum" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footerNum.xml"/></Relationships>');
+    zip.file('word/_rels/document.xml.rels',rels);
+    var ct=await zip.file('[Content_Types].xml').async('string');
+    ct=ct.replace('</Types>','<Override PartName="/word/footerNum.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>');
+    zip.file('[Content_Types].xml',ct);
+  }
+  var st=zip.file('word/styles.xml');
+  if(st){
+    var s=await st.async('string');
+    s=s.replace(/<w:sz w:val="(\d+)"\/>/g,function(m,a){return '<w:sz w:val="'+Math.max(14,R(+a*FS))+'"/>';});
+    s=s.replace(/<w:szCs w:val="(\d+)"\/>/g,function(m,a){return '<w:szCs w:val="'+Math.max(14,R(+a*FS))+'"/>';});
+    s=s.replace(/<w:ind [^>]*\/>/g,scaleInd);
+    s=s.replace(/<w:tblW w:w="(\d+)" w:type="dxa"\/>/g,function(m,a){return '<w:tblW w:w="'+sc(a,TW)+'" w:type="dxa"/>';});
+    zip.file('word/styles.xml',s);
+  }
+  var names=Object.keys(zip.files).filter(function(n){return /^word\/footer\d+\.xml$/.test(n);});
+  for(var i=0;i<names.length;i++){
+    var f=await zip.file(names[i]).async('string');
+    f=f.replace(/<w:ind [^>]*\/>/g,scaleInd).replace(/<w:tab w:val="(\w+)" w:pos="(-?\d+)"\/>/g,function(m,a,c){return '<w:tab w:val="'+a+'" w:pos="'+sc(c,TW)+'"/>';});
+    zip.file(names[i],f);
+  }
+  return zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+
+var list=document.getElementById('list'),inp=document.getElementById('inp'),drop=document.getElementById('drop');
+var dl=null;
+try{ if(window.claude&&claude.use) claude.use('downloads').then(function(x){dl=x;}).catch(function(){}); }catch(e){}
+
+function addItem(file){
+  var li=document.createElement('li'),row=document.createElement('div'),nm=document.createElement('div'),st=document.createElement('div'),btn=document.createElement('button');
+  row.className='row';nm.className='name';nm.textContent=file.name;st.className='st';st.textContent='Обработка…';
+  btn.className='btn';btn.textContent='Скачать А5';btn.hidden=true;
+  row.appendChild(nm);row.appendChild(btn);li.appendChild(row);li.appendChild(st);list.appendChild(li);
+  var outName=file.name.replace(/\.docx$/i,'')+'_А5.docx';
+  convertFile(file).then(function(blob){
+    st.className='st ok';st.textContent='Готово: '+outName;btn.hidden=false;
+    btn.onclick=async function(){
+      if(!dl){st.className='st err';st.textContent='Скачивание недоступно в этом окне. Откройте страницу по ссылке в браузере.';return;}
+      try{await dl.save({filename:outName,data:blob});}
+      catch(e){if(e&&e.code!=='declined'){st.className='st err';st.textContent='Не удалось сохранить файл ('+(e.code||'ошибка')+').';}}
+    };
+  }).catch(function(e){st.className='st err';st.textContent='Ошибка: '+(e&&e.message?e.message:e);});
+}
+function handle(files){
+  Array.prototype.forEach.call(files,function(f){
+    if(!/\.docx$/i.test(f.name)){
+      var li=document.createElement('li');li.textContent='«'+f.name+'»: нужен файл .docx (старый .doc сначала пересохраните как .docx).';list.appendChild(li);return;}
+    addItem(f);
+  });
+}
+inp.addEventListener('change',function(){handle(inp.files);inp.value='';});
+['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over');});});
+['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over');});});
+drop.addEventListener('drop',function(e){handle(e.dataTransfer.files);});
+})();
+</script>
+</body>
+</html>
