@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+Й<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -203,7 +203,14 @@ function addItem(file){
   convertFile(file).then(function(blob){
     st.className='st ok';st.textContent='Готово: '+outName;btn.hidden=false;
     btn.onclick=async function(){
-      if(!dl){st.className='st err';st.textContent='Скачивание недоступно в этом окне. Откройте страницу по ссылке в браузере.';return;}
+      if(!dl){
+        try{
+          var url=URL.createObjectURL(blob),a=document.createElement('a');
+          a.href=url;a.download=outName;document.body.appendChild(a);a.click();
+          setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},1500);
+        }catch(err){st.className='st err';st.textContent='Не удалось сохранить файл: '+err.message;}
+        return;
+      }
       try{await dl.save({filename:outName,data:blob});}
       catch(e){if(e&&e.code!=='declined'){st.className='st err';st.textContent='Не удалось сохранить файл ('+(e.code||'ошибка')+').';}}
     };
